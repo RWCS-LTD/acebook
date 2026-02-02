@@ -14,157 +14,166 @@ from email.mime.multipart import MIMEMultipart
 import hashlib
 
 # ============================================================================
-# USER SETTINGS - CONFIGURE THESE VALUES
+# LEGACY SETTINGS - These are used as fallbacks if no settings.json exists
+# All settings can be managed through the Admin panel once logged in
 # ============================================================================
 
-# Admin password for cancellation override (change this!)
+# Admin password for initial setup (change via Admin panel after first login)
 ADMIN_PASSWORD = "acenailz2024"
 
-# Email settings (configure with your SMTP provider)
-EMAIL_SETTINGS = {
-    "smtp_server": "smtp.gmail.com",
-    "smtp_port": 587,
-    "sender_email": "your-email@gmail.com",
-    "sender_password": "your-app-password",  # Use app password for Gmail
-    "business_name": "ACE Nailz"
-}
-
-# Slot duration for appointments (in minutes)
-SLOT_DURATION = 30
-
-# Buffer time between appointments (in minutes)
-# This allows for cleanup/setup between clients
-BUFFER_TIME = 10
-
-# Business hours per day (24-hour format)
-# Set "available" to False to close that day
-# Each day has its own start_time and end_time for flexibility
-BUSINESS_HOURS = {
-    "Monday": {
-        "available": True,
-        "start_time": time(9, 0),   # 9:00 AM
-        "end_time": time(18, 0)     # 6:00 PM
-    },
-    "Tuesday": {
-        "available": True,
-        "start_time": time(9, 0),   # 9:00 AM
-        "end_time": time(18, 0)     # 6:00 PM
-    },
-    "Wednesday": {
-        "available": True,
-        "start_time": time(10, 0),  # 10:00 AM (late start)
-        "end_time": time(20, 0)     # 8:00 PM (late night)
-    },
-    "Thursday": {
-        "available": True,
-        "start_time": time(9, 0),   # 9:00 AM
-        "end_time": time(18, 0)     # 6:00 PM
-    },
-    "Friday": {
-        "available": True,
-        "start_time": time(9, 0),   # 9:00 AM
-        "end_time": time(19, 0)     # 7:00 PM (extended)
-    },
-    "Saturday": {
-        "available": True,
-        "start_time": time(10, 0),  # 10:00 AM (late start)
-        "end_time": time(16, 0)     # 4:00 PM (early close)
-    },
-    "Sunday": {
-        "available": False,
-        "start_time": time(0, 0),   # Closed
-        "end_time": time(0, 0)      # Closed
-    }
-}
-
-# Specific dates to block (holidays, vacations, etc.)
-# Format: "YYYY-MM-DD"
-BLOCKED_DATES = [
-    "2025-01-01",  # New Year's Day
-    "2025-12-25",  # Christmas
-    "2025-12-26",  # Day after Christmas
-    "2025-07-04",  # Independence Day
-    "2025-11-27",  # Thanksgiving
-]
-
-# Specific time slots to block on certain days
+# Specific time slots to block on certain days (managed via code for now)
 # Format: {"YYYY-MM-DD": [("HH:MM", "HH:MM"), ...]}
 BLOCKED_TIME_SLOTS = {
     # Example: "2025-02-14": [("12:00", "14:00")],  # Lunch break on Valentine's
 }
-
-# Services offered with pricing and duration
-SERVICES = {
-    "Manicure": {
-        "price": 35.00,
-        "duration": 45,  # minutes
-        "description": "Classic manicure with nail shaping, cuticle care, and polish",
-        "color": "#FFB6C1"
-    },
-    "Gel Manicure": {
-        "price": 50.00,
-        "duration": 60,
-        "description": "Long-lasting gel polish manicure with UV curing",
-        "color": "#FF69B4"
-    },
-    "Pedicure": {
-        "price": 45.00,
-        "duration": 60,
-        "description": "Relaxing pedicure with foot soak, exfoliation, and polish",
-        "color": "#98D8C8"
-    },
-    "Gel Pedicure": {
-        "price": 60.00,
-        "duration": 75,
-        "description": "Luxurious gel pedicure with extended massage",
-        "color": "#7FCDCD"
-    },
-    "Mani + Pedi Combo": {
-        "price": 70.00,
-        "duration": 90,
-        "description": "Classic manicure and pedicure combo",
-        "color": "#DDA0DD"
-    },
-    "Brow Wax": {
-        "price": 20.00,
-        "duration": 15,
-        "description": "Eyebrow shaping and waxing",
-        "color": "#F0E68C"
-    },
-    "Brow Wax + Tint": {
-        "price": 35.00,
-        "duration": 30,
-        "description": "Eyebrow waxing with color tinting",
-        "color": "#DAA520"
-    },
-    "Acrylic Full Set": {
-        "price": 75.00,
-        "duration": 90,
-        "description": "Full set of acrylic nail extensions",
-        "color": "#E6E6FA"
-    },
-    "Acrylic Fill": {
-        "price": 45.00,
-        "duration": 60,
-        "description": "Acrylic nail fill-in maintenance",
-        "color": "#D8BFD8"
-    },
-    "Nail Art (per nail)": {
-        "price": 5.00,
-        "duration": 10,
-        "description": "Custom nail art design per nail",
-        "color": "#FFD700"
-    }
-}
-
-# Cancellation policy
-CANCELLATION_FEE_PERCENT = 50  # Percentage of service fee required for cancellation
 
 # ============================================================================
 # DATA STORAGE
 # ============================================================================
 
 DATA_FILE = "appointments.json"
+SETTINGS_FILE = "settings.json"
+
+# Default settings (used if no settings file exists)
+DEFAULT_SETTINGS = {
+    "admin_password": "acenailz2024",
+    "email_settings": {
+        "smtp_server": "smtp.gmail.com",
+        "smtp_port": 587,
+        "sender_email": "your-email@gmail.com",
+        "sender_password": "your-app-password",
+        "business_name": "ACE Nailz"
+    },
+    "slot_duration": 30,
+    "buffer_time": 10,
+    "cancellation_fee_percent": 50,
+    "business_hours": {
+        "Monday": {"available": True, "start_time": "09:00", "end_time": "18:00"},
+        "Tuesday": {"available": True, "start_time": "09:00", "end_time": "18:00"},
+        "Wednesday": {"available": True, "start_time": "10:00", "end_time": "20:00"},
+        "Thursday": {"available": True, "start_time": "09:00", "end_time": "18:00"},
+        "Friday": {"available": True, "start_time": "09:00", "end_time": "19:00"},
+        "Saturday": {"available": True, "start_time": "10:00", "end_time": "16:00"},
+        "Sunday": {"available": False, "start_time": "00:00", "end_time": "00:00"}
+    },
+    "blocked_dates": [
+        "2025-01-01", "2025-12-25", "2025-12-26", "2025-07-04", "2025-11-27"
+    ],
+    "services": {
+        "Manicure": {
+            "price": 35.00,
+            "duration": 45,
+            "description": "Classic manicure with nail shaping, cuticle care, and polish",
+            "color": "#FFB6C1",
+            "active": True
+        },
+        "Gel Manicure": {
+            "price": 50.00,
+            "duration": 60,
+            "description": "Long-lasting gel polish manicure with UV curing",
+            "color": "#FF69B4",
+            "active": True
+        },
+        "Pedicure": {
+            "price": 45.00,
+            "duration": 60,
+            "description": "Relaxing pedicure with foot soak, exfoliation, and polish",
+            "color": "#98D8C8",
+            "active": True
+        },
+        "Gel Pedicure": {
+            "price": 60.00,
+            "duration": 75,
+            "description": "Luxurious gel pedicure with extended massage",
+            "color": "#7FCDCD",
+            "active": True
+        },
+        "Mani + Pedi Combo": {
+            "price": 70.00,
+            "duration": 90,
+            "description": "Classic manicure and pedicure combo",
+            "color": "#DDA0DD",
+            "active": True
+        },
+        "Brow Wax": {
+            "price": 20.00,
+            "duration": 15,
+            "description": "Eyebrow shaping and waxing",
+            "color": "#F0E68C",
+            "active": True
+        },
+        "Brow Wax + Tint": {
+            "price": 35.00,
+            "duration": 30,
+            "description": "Eyebrow waxing with color tinting",
+            "color": "#DAA520",
+            "active": True
+        },
+        "Acrylic Full Set": {
+            "price": 75.00,
+            "duration": 90,
+            "description": "Full set of acrylic nail extensions",
+            "color": "#E6E6FA",
+            "active": True
+        },
+        "Acrylic Fill": {
+            "price": 45.00,
+            "duration": 60,
+            "description": "Acrylic nail fill-in maintenance",
+            "color": "#D8BFD8",
+            "active": True
+        },
+        "Nail Art (per nail)": {
+            "price": 5.00,
+            "duration": 10,
+            "description": "Custom nail art design per nail",
+            "color": "#FFD700",
+            "active": True
+        }
+    }
+}
+
+def load_settings():
+    """Load settings from JSON file or return defaults"""
+    if os.path.exists(SETTINGS_FILE):
+        try:
+            with open(SETTINGS_FILE, "r") as f:
+                saved_settings = json.load(f)
+                # Merge with defaults to ensure all keys exist
+                merged = DEFAULT_SETTINGS.copy()
+                merged.update(saved_settings)
+                return merged
+        except:
+            return DEFAULT_SETTINGS.copy()
+    return DEFAULT_SETTINGS.copy()
+
+def save_settings(settings):
+    """Save settings to JSON file"""
+    with open(SETTINGS_FILE, "w") as f:
+        json.dump(settings, f, indent=2)
+
+def get_settings():
+    """Get settings, using session state for current session"""
+    if 'settings' not in st.session_state:
+        st.session_state.settings = load_settings()
+    return st.session_state.settings
+
+def get_business_hours_as_time(settings):
+    """Convert stored string times to time objects"""
+    hours = {}
+    for day, config in settings['business_hours'].items():
+        start_parts = config['start_time'].split(':')
+        end_parts = config['end_time'].split(':')
+        hours[day] = {
+            'available': config['available'],
+            'start_time': time(int(start_parts[0]), int(start_parts[1])),
+            'end_time': time(int(end_parts[0]), int(end_parts[1]))
+        }
+    return hours
+
+def get_active_services(settings):
+    """Get only active services"""
+    return {k: v for k, v in settings['services'].items() if v.get('active', True)}
 
 def load_appointments():
     """Load appointments from JSON file"""
@@ -189,15 +198,20 @@ def hash_password(password):
 def send_email(to_email, subject, body):
     """Send email notification"""
     try:
+        settings = get_settings()
+        email_settings = settings.get('email_settings', {})
+        
         msg = MIMEMultipart()
-        msg['From'] = EMAIL_SETTINGS['sender_email']
+        msg['From'] = email_settings.get('sender_email', '')
         msg['To'] = to_email
         msg['Subject'] = subject
         msg.attach(MIMEText(body, 'html'))
         
-        with smtplib.SMTP(EMAIL_SETTINGS['smtp_server'], EMAIL_SETTINGS['smtp_port']) as server:
+        with smtplib.SMTP(email_settings.get('smtp_server', 'smtp.gmail.com'), 
+                         email_settings.get('smtp_port', 587)) as server:
             server.starttls()
-            server.login(EMAIL_SETTINGS['sender_email'], EMAIL_SETTINGS['sender_password'])
+            server.login(email_settings.get('sender_email', ''), 
+                        email_settings.get('sender_password', ''))
             server.send_message(msg)
         return True
     except Exception as e:
@@ -206,7 +220,11 @@ def send_email(to_email, subject, body):
 
 def send_confirmation_email(appointment):
     """Send booking confirmation email"""
-    subject = f"Appointment Confirmation - {EMAIL_SETTINGS['business_name']}"
+    settings = get_settings()
+    business_name = settings.get('email_settings', {}).get('business_name', 'ACE Nailz')
+    cancellation_fee = settings.get('cancellation_fee_percent', 50)
+    
+    subject = f"Appointment Confirmation - {business_name}"
     body = f"""
     <html>
     <body style="font-family: Arial, sans-serif; padding: 20px;">
@@ -220,9 +238,9 @@ def send_confirmation_email(appointment):
             <p><strong>💰 Price:</strong> ${appointment['price']:.2f}</p>
             <p><strong>⏱️ Duration:</strong> {appointment['duration']} minutes</p>
         </div>
-        <p><strong>Cancellation Policy:</strong> Cancellations require a {CANCELLATION_FEE_PERCENT}% fee unless approved by management.</p>
+        <p><strong>Cancellation Policy:</strong> Cancellations require a {cancellation_fee}% fee unless approved by management.</p>
         <p>We look forward to seeing you!</p>
-        <p style="color: #FF69B4;">💖 {EMAIL_SETTINGS['business_name']}</p>
+        <p style="color: #FF69B4;">💖 {business_name}</p>
     </body>
     </html>
     """
@@ -230,7 +248,11 @@ def send_confirmation_email(appointment):
 
 def send_reminder_email(appointment):
     """Send 24-hour reminder email"""
-    subject = f"Appointment Reminder - {EMAIL_SETTINGS['business_name']}"
+    settings = get_settings()
+    business_name = settings.get('email_settings', {}).get('business_name', 'ACE Nailz')
+    cancellation_fee = settings.get('cancellation_fee_percent', 50)
+    
+    subject = f"Appointment Reminder - {business_name}"
     body = f"""
     <html>
     <body style="font-family: Arial, sans-serif; padding: 20px;">
@@ -243,9 +265,9 @@ def send_reminder_email(appointment):
             <p><strong>💅 Service:</strong> {appointment['service']}</p>
             <p><strong>💰 Price:</strong> ${appointment['price']:.2f}</p>
         </div>
-        <p>Please arrive 5 minutes early. If you need to cancel, please note that a {CANCELLATION_FEE_PERCENT}% cancellation fee applies.</p>
+        <p>Please arrive 5 minutes early. If you need to cancel, please note that a {cancellation_fee}% cancellation fee applies.</p>
         <p>See you soon!</p>
-        <p style="color: #FF69B4;">💖 {EMAIL_SETTINGS['business_name']}</p>
+        <p style="color: #FF69B4;">💖 {business_name}</p>
     </body>
     </html>
     """
@@ -274,16 +296,22 @@ def check_and_send_reminders():
 
 def get_available_slots(date, service_duration):
     """Get available time slots for a specific date and service duration"""
+    settings = get_settings()
+    business_hours = get_business_hours_as_time(settings)
+    blocked_dates = settings.get('blocked_dates', [])
+    slot_duration = settings.get('slot_duration', 30)
+    buffer_time = settings.get('buffer_time', 10)
+    
     date_str = date.strftime("%Y-%m-%d")
     day_name = date.strftime("%A")
     
     # Check if day is available
-    day_config = BUSINESS_HOURS.get(day_name, {})
+    day_config = business_hours.get(day_name, {})
     if not day_config.get('available', False):
         return []
     
     # Check if date is blocked
-    if date_str in BLOCKED_DATES:
+    if date_str in blocked_dates:
         return []
     
     # Get this day's specific hours
@@ -297,7 +325,7 @@ def get_available_slots(date, service_duration):
     
     while current_time + timedelta(minutes=service_duration) <= end_datetime:
         slots.append(current_time.strftime("%H:%M"))
-        current_time += timedelta(minutes=SLOT_DURATION)
+        current_time += timedelta(minutes=slot_duration)
     
     # Remove blocked time slots for this date
     if date_str in BLOCKED_TIME_SLOTS:
@@ -310,14 +338,14 @@ def get_available_slots(date, service_duration):
         if apt['date'] == date_str and apt.get('status', 'confirmed') == 'confirmed':
             apt_start = datetime.strptime(apt['time'], "%H:%M")
             # Add buffer time after the appointment
-            apt_end = apt_start + timedelta(minutes=apt['duration'] + BUFFER_TIME)
+            apt_end = apt_start + timedelta(minutes=apt['duration'] + buffer_time)
             
             # Remove overlapping slots
             new_slots = []
             for slot in slots:
                 slot_start = datetime.strptime(slot, "%H:%M")
                 # New appointment also needs buffer time after it
-                slot_end = slot_start + timedelta(minutes=service_duration + BUFFER_TIME)
+                slot_end = slot_start + timedelta(minutes=service_duration + buffer_time)
                 
                 # Check if there's overlap (considering buffer on both sides)
                 # New slot must end before existing starts, OR new slot must start after existing ends
@@ -517,18 +545,21 @@ def main():
     with tab1:
         st.markdown("## 📅 Book Your Appointment")
         
+        settings = get_settings()
+        active_services = get_active_services(settings)
+        
         col1, col2 = st.columns([1, 1])
         
         with col1:
             st.markdown("### Select Your Service")
             selected_service = st.selectbox(
                 "Choose a service:",
-                list(SERVICES.keys()),
-                format_func=lambda x: f"{x} - ${SERVICES[x]['price']:.2f} ({SERVICES[x]['duration']} min)"
+                list(active_services.keys()),
+                format_func=lambda x: f"{x} - ${active_services[x]['price']:.2f} ({active_services[x]['duration']} min)"
             )
             
             if selected_service:
-                service_info = SERVICES[selected_service]
+                service_info = active_services[selected_service]
                 st.markdown(f"""
                 <div class="service-card" style="border-left-color: {service_info['color']};">
                     <h4 style="color: #C71585; margin-bottom: 10px;">{selected_service}</h4>
@@ -553,15 +584,16 @@ def main():
             
             # Check availability
             if selected_service and selected_date:
-                service_duration = SERVICES[selected_service]['duration']
+                service_duration = active_services[selected_service]['duration']
                 available_slots = get_available_slots(selected_date, service_duration)
                 
                 if not available_slots:
                     day_name = selected_date.strftime("%A")
-                    day_config = BUSINESS_HOURS.get(day_name, {})
+                    business_hours = get_business_hours_as_time(settings)
+                    day_config = business_hours.get(day_name, {})
                     if not day_config.get('available', False):
                         st.warning(f"❌ We are closed on {day_name}s. Please select another date.")
-                    elif selected_date.strftime("%Y-%m-%d") in BLOCKED_DATES:
+                    elif selected_date.strftime("%Y-%m-%d") in settings.get('blocked_dates', []):
                         st.warning("❌ This date is blocked (holiday/vacation). Please select another date.")
                     else:
                         st.warning("❌ No available slots for this date. All appointments are booked.")
@@ -601,7 +633,7 @@ def main():
                     apt_id = f"{selected_date.strftime('%Y%m%d')}_{selected_time.replace(':', '')}_{hash_password(client_email)[:8]}"
                     
                     # Double-check availability
-                    if not is_slot_available(selected_date.strftime("%Y-%m-%d"), selected_time, SERVICES[selected_service]['duration']):
+                    if not is_slot_available(selected_date.strftime("%Y-%m-%d"), selected_time, active_services[selected_service]['duration']):
                         st.error("Sorry, this slot was just booked. Please select another time.")
                     else:
                         appointment = {
@@ -612,8 +644,8 @@ def main():
                             "service": selected_service,
                             "date": selected_date.strftime("%Y-%m-%d"),
                             "time": selected_time,
-                            "duration": SERVICES[selected_service]['duration'],
-                            "price": SERVICES[selected_service]['price'],
+                            "duration": active_services[selected_service]['duration'],
+                            "price": active_services[selected_service]['price'],
                             "notes": notes,
                             "booked_at": datetime.now().isoformat(),
                             "reminder_sent": False,
@@ -632,7 +664,7 @@ def main():
                             <p><strong>Service:</strong> {selected_service}</p>
                             <p><strong>Date:</strong> {selected_date.strftime('%B %d, %Y')}</p>
                             <p><strong>Time:</strong> {datetime.strptime(selected_time, '%H:%M').strftime('%I:%M %p')}</p>
-                            <p><strong>Total:</strong> ${SERVICES[selected_service]['price']:.2f}</p>
+                            <p><strong>Total:</strong> ${active_services[selected_service]['price']:.2f}</p>
                             <p>A confirmation email has been sent to {client_email}</p>
                             <p>You will receive a reminder 24 hours before your appointment.</p>
                         </div>
@@ -642,6 +674,9 @@ def main():
     # ============ TAB 2: VIEW/CANCEL APPOINTMENTS ============
     with tab2:
         st.markdown("## 🔍 View & Manage Appointments")
+        
+        settings = get_settings()
+        cancellation_fee_percent = settings.get('cancellation_fee_percent', 50)
         
         search_email = st.text_input("Enter your email to find your appointments:", placeholder="jane@example.com")
         
@@ -675,7 +710,7 @@ def main():
                         st.markdown(f"""
                         <div class="appointment-card">
                             <p><strong>Price:</strong> ${apt['price']:.2f}</p>
-                            <p><strong>Cancellation Fee:</strong> ${apt['price'] * CANCELLATION_FEE_PERCENT / 100:.2f}</p>
+                            <p><strong>Cancellation Fee:</strong> ${apt['price'] * cancellation_fee_percent / 100:.2f}</p>
                             <p><small>ID: {apt_id[:12]}...</small></p>
                         </div>
                         """, unsafe_allow_html=True)
@@ -687,7 +722,7 @@ def main():
                     # Cancel dialog
                     if st.session_state.get(f"show_cancel_{apt_id}", False):
                         st.markdown("---")
-                        st.warning(f"⚠️ **Cancellation Policy**: A {CANCELLATION_FEE_PERCENT}% fee (${apt['price'] * CANCELLATION_FEE_PERCENT / 100:.2f}) is required to cancel.")
+                        st.warning(f"⚠️ **Cancellation Policy**: A {cancellation_fee_percent}% fee (${apt['price'] * cancellation_fee_percent / 100:.2f}) is required to cancel.")
                         
                         cancel_option = st.radio(
                             "Choose cancellation method:",
@@ -696,7 +731,7 @@ def main():
                         )
                         
                         if cancel_option == "Pay cancellation fee":
-                            st.info(f"💳 Please pay ${apt['price'] * CANCELLATION_FEE_PERCENT / 100:.2f} to complete cancellation.")
+                            st.info(f"💳 Please pay ${apt['price'] * cancellation_fee_percent / 100:.2f} to complete cancellation.")
                             if st.button("✓ Confirm Payment & Cancel", key=f"confirm_cancel_{apt_id}"):
                                 appointments[apt_id]['status'] = 'cancelled'
                                 appointments[apt_id]['cancelled_at'] = datetime.now().isoformat()
@@ -709,7 +744,7 @@ def main():
                         else:
                             admin_pass = st.text_input("Enter admin password:", type="password", key=f"admin_pass_{apt_id}")
                             if st.button("🔓 Cancel with Admin Override", key=f"admin_cancel_{apt_id}"):
-                                if admin_pass == ADMIN_PASSWORD:
+                                if admin_pass == settings.get('admin_password', 'acenailz2024'):
                                     appointments[apt_id]['status'] = 'cancelled'
                                     appointments[apt_id]['cancelled_at'] = datetime.now().isoformat()
                                     appointments[apt_id]['cancellation_method'] = 'admin_override'
@@ -730,6 +765,10 @@ def main():
     with tab3:
         st.markdown("## 💰 Our Services & Pricing")
         
+        settings = get_settings()
+        active_services = get_active_services(settings)
+        cancellation_fee_percent = settings.get('cancellation_fee_percent', 50)
+        
         st.markdown("""
         <style>
         .service-grid {
@@ -747,10 +786,11 @@ def main():
         
         st.markdown("### 💅 Nail Services")
         cols = st.columns(3)
-        for i, service_name in enumerate(nail_services):
-            if service_name in SERVICES:
-                service = SERVICES[service_name]
-                with cols[i % 3]:
+        col_idx = 0
+        for service_name in nail_services:
+            if service_name in active_services:
+                service = active_services[service_name]
+                with cols[col_idx % 3]:
                     st.markdown(f"""
                     <div class="service-card" style="border-left-color: {service['color']};">
                         <h4 style="color: #C71585;">{service_name}</h4>
@@ -761,12 +801,34 @@ def main():
                         </p>
                     </div>
                     """, unsafe_allow_html=True)
+                col_idx += 1
         
         st.markdown("### ✨ Brow Services")
         cols = st.columns(3)
-        for i, service_name in enumerate(brow_services):
-            if service_name in SERVICES:
-                service = SERVICES[service_name]
+        col_idx = 0
+        for service_name in brow_services:
+            if service_name in active_services:
+                service = active_services[service_name]
+                with cols[col_idx % 3]:
+                    st.markdown(f"""
+                    <div class="service-card" style="border-left-color: {service['color']};">
+                        <h4 style="color: #C71585;">{service_name}</h4>
+                        <p style="color: #666; font-size: 0.9em;">{service['description']}</p>
+                        <p style="margin-top: 10px;">
+                            <span class="price-tag">${service['price']:.2f}</span>
+                            <span style="color: #888; margin-left: 10px;">⏱️ {service['duration']} min</span>
+                        </p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                col_idx += 1
+        
+        # Show any custom services not in the predefined categories
+        other_services = [s for s in active_services.keys() if s not in nail_services and s not in brow_services]
+        if other_services:
+            st.markdown("### ✨ Other Services")
+            cols = st.columns(3)
+            for i, service_name in enumerate(other_services):
+                service = active_services[service_name]
                 with cols[i % 3]:
                     st.markdown(f"""
                     <div class="service-card" style="border-left-color: {service['color']};">
@@ -783,7 +845,7 @@ def main():
         st.markdown("### 📋 Cancellation Policy")
         st.markdown(f"""
         <div style="background: #FFF0F5; padding: 20px; border-radius: 15px; border-left: 4px solid #FF69B4;">
-            <p style="color: #333; margin-bottom: 10px;">To cancel an appointment, a <strong style="color: #C71585;">{CANCELLATION_FEE_PERCENT}% cancellation fee</strong> is required.</p>
+            <p style="color: #333; margin-bottom: 10px;">To cancel an appointment, a <strong style="color: #C71585;">{cancellation_fee_percent}% cancellation fee</strong> is required.</p>
             <p style="color: #333; margin-bottom: 10px;">This fee may be waived with management approval in special circumstances.</p>
             <p style="color: #333; margin: 0;">We appreciate at least 24 hours notice for cancellations when possible.</p>
         </div>
@@ -793,92 +855,393 @@ def main():
     with tab4:
         st.markdown("## ⚙️ Admin Dashboard")
         
+        settings = get_settings()
         admin_password = st.text_input("Enter admin password:", type="password", key="admin_login")
         
-        if admin_password == ADMIN_PASSWORD:
+        if admin_password == settings.get('admin_password', 'acenailz2024'):
             st.success("✅ Admin access granted")
             
-            # Send reminders button
-            st.markdown("### 📧 Email Reminders")
-            if st.button("Send 24-Hour Reminders"):
-                reminders_sent = check_and_send_reminders()
-                if reminders_sent > 0:
-                    st.success(f"✅ Sent {reminders_sent} reminder email(s)")
-                else:
-                    st.info("No reminders to send today.")
+            # Admin sub-tabs
+            admin_tab1, admin_tab2, admin_tab3, admin_tab4, admin_tab5, admin_tab6 = st.tabs([
+                "📅 Appointments", "💅 Services", "🕐 Business Hours", "📆 Blocked Dates", "⚙️ General Settings", "📧 Email Settings"
+            ])
             
-            st.markdown("---")
-            
-            # View all appointments
-            st.markdown("### 📅 All Appointments")
-            appointments = load_appointments()
-            
-            if appointments:
-                # Filter options
+            # ============ ADMIN TAB 1: APPOINTMENTS ============
+            with admin_tab1:
+                st.markdown("### 📅 Manage Appointments")
+                
+                # Send reminders button
                 col1, col2 = st.columns(2)
                 with col1:
-                    status_filter = st.selectbox("Filter by status:", ["All", "Confirmed", "Cancelled"])
-                with col2:
-                    date_filter = st.date_input("Filter by date (optional):", value=None)
+                    if st.button("📧 Send 24-Hour Reminders"):
+                        reminders_sent = check_and_send_reminders()
+                        if reminders_sent > 0:
+                            st.success(f"✅ Sent {reminders_sent} reminder email(s)")
+                        else:
+                            st.info("No reminders to send today.")
                 
-                filtered_appointments = appointments.copy()
+                st.markdown("---")
                 
-                if status_filter != "All":
-                    filtered_appointments = {k: v for k, v in filtered_appointments.items() 
-                                            if v['status'].lower() == status_filter.lower()}
+                # View all appointments
+                appointments = load_appointments()
                 
-                if date_filter:
-                    date_str = date_filter.strftime("%Y-%m-%d")
-                    filtered_appointments = {k: v for k, v in filtered_appointments.items() 
-                                            if v['date'] == date_str}
-                
-                if filtered_appointments:
-                    # Convert to DataFrame for display
-                    df_data = []
-                    for apt_id, apt in filtered_appointments.items():
-                        df_data.append({
-                            "Date": apt['date'],
-                            "Time": apt['time'],
-                            "Client": apt['client_name'],
-                            "Email": apt['email'],
-                            "Service": apt['service'],
-                            "Price": f"${apt['price']:.2f}",
-                            "Status": apt['status'].capitalize()
-                        })
+                if appointments:
+                    # Filter options
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        status_filter = st.selectbox("Filter by status:", ["All", "Confirmed", "Cancelled"])
+                    with col2:
+                        date_filter = st.date_input("Filter by date (optional):", value=None, key="admin_date_filter")
                     
-                    df = pd.DataFrame(df_data)
-                    df = df.sort_values(by=["Date", "Time"])
-                    st.dataframe(df, use_container_width=True)
+                    filtered_appointments = appointments.copy()
                     
-                    # Export option
-                    csv = df.to_csv(index=False)
-                    st.download_button(
-                        "📥 Export to CSV",
-                        csv,
-                        "appointments.csv",
-                        "text/csv"
-                    )
+                    if status_filter != "All":
+                        filtered_appointments = {k: v for k, v in filtered_appointments.items() 
+                                                if v['status'].lower() == status_filter.lower()}
+                    
+                    if date_filter:
+                        date_str = date_filter.strftime("%Y-%m-%d")
+                        filtered_appointments = {k: v for k, v in filtered_appointments.items() 
+                                                if v['date'] == date_str}
+                    
+                    if filtered_appointments:
+                        # Convert to DataFrame for display
+                        df_data = []
+                        for apt_id, apt in filtered_appointments.items():
+                            df_data.append({
+                                "ID": apt_id[:12],
+                                "Date": apt['date'],
+                                "Time": apt['time'],
+                                "Client": apt['client_name'],
+                                "Email": apt['email'],
+                                "Service": apt['service'],
+                                "Price": f"${apt['price']:.2f}",
+                                "Status": apt['status'].capitalize()
+                            })
+                        
+                        df = pd.DataFrame(df_data)
+                        df = df.sort_values(by=["Date", "Time"])
+                        st.dataframe(df, use_container_width=True)
+                        
+                        # Export option
+                        csv = df.to_csv(index=False)
+                        st.download_button(
+                            "📥 Export to CSV",
+                            csv,
+                            "appointments.csv",
+                            "text/csv"
+                        )
+                        
+                        st.markdown("---")
+                        st.markdown("#### 🔧 Modify Appointment")
+                        
+                        apt_ids = list(filtered_appointments.keys())
+                        selected_apt = st.selectbox("Select appointment to modify:", apt_ids, 
+                                                   format_func=lambda x: f"{filtered_appointments[x]['client_name']} - {filtered_appointments[x]['date']} {filtered_appointments[x]['time']}")
+                        
+                        if selected_apt:
+                            apt = filtered_appointments[selected_apt]
+                            col1, col2, col3 = st.columns(3)
+                            
+                            with col1:
+                                if apt['status'] == 'confirmed':
+                                    if st.button("❌ Cancel (No Fee)", key="admin_cancel_apt"):
+                                        appointments[selected_apt]['status'] = 'cancelled'
+                                        appointments[selected_apt]['cancelled_at'] = datetime.now().isoformat()
+                                        appointments[selected_apt]['cancellation_method'] = 'admin_override'
+                                        save_appointments(appointments)
+                                        st.success("Appointment cancelled!")
+                                        st.rerun()
+                                else:
+                                    if st.button("✅ Restore Appointment", key="admin_restore_apt"):
+                                        appointments[selected_apt]['status'] = 'confirmed'
+                                        save_appointments(appointments)
+                                        st.success("Appointment restored!")
+                                        st.rerun()
+                            
+                            with col2:
+                                if st.button("🗑️ Delete Permanently", key="admin_delete_apt"):
+                                    del appointments[selected_apt]
+                                    save_appointments(appointments)
+                                    st.success("Appointment deleted!")
+                                    st.rerun()
+                    else:
+                        st.info("No appointments match your filters.")
                 else:
-                    st.info("No appointments match your filters.")
-            else:
-                st.info("No appointments yet.")
-            
-            st.markdown("---")
-            
-            # Quick stats
-            st.markdown("### 📊 Quick Stats")
-            if appointments:
-                total_appointments = len([a for a in appointments.values() if a['status'] == 'confirmed'])
-                total_revenue = sum(a['price'] for a in appointments.values() if a['status'] == 'confirmed')
-                cancelled = len([a for a in appointments.values() if a['status'] == 'cancelled'])
+                    st.info("No appointments yet.")
                 
-                col1, col2, col3 = st.columns(3)
+                st.markdown("---")
+                
+                # Quick stats
+                st.markdown("### 📊 Quick Stats")
+                if appointments:
+                    total_appointments = len([a for a in appointments.values() if a['status'] == 'confirmed'])
+                    total_revenue = sum(a['price'] for a in appointments.values() if a['status'] == 'confirmed')
+                    cancelled = len([a for a in appointments.values() if a['status'] == 'cancelled'])
+                    
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Confirmed Appointments", total_appointments)
+                    with col2:
+                        st.metric("Expected Revenue", f"${total_revenue:.2f}")
+                    with col3:
+                        st.metric("Cancelled", cancelled)
+            
+            # ============ ADMIN TAB 2: SERVICES ============
+            with admin_tab2:
+                st.markdown("### 💅 Manage Services")
+                
+                services = settings.get('services', {})
+                
+                # Add new service
+                st.markdown("#### ➕ Add New Service")
+                with st.form("add_service_form"):
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        new_service_name = st.text_input("Service Name")
+                        new_service_price = st.number_input("Price ($)", min_value=0.0, step=5.0)
+                        new_service_duration = st.number_input("Duration (minutes)", min_value=5, step=5, value=30)
+                    with col2:
+                        new_service_desc = st.text_area("Description")
+                        new_service_color = st.color_picker("Color", "#FF69B4")
+                    
+                    if st.form_submit_button("➕ Add Service"):
+                        if new_service_name and new_service_name not in services:
+                            services[new_service_name] = {
+                                "price": new_service_price,
+                                "duration": new_service_duration,
+                                "description": new_service_desc,
+                                "color": new_service_color,
+                                "active": True
+                            }
+                            settings['services'] = services
+                            save_settings(settings)
+                            st.session_state.settings = settings
+                            st.success(f"✅ Added '{new_service_name}'!")
+                            st.rerun()
+                        elif new_service_name in services:
+                            st.error("Service already exists!")
+                        else:
+                            st.error("Please enter a service name.")
+                
+                st.markdown("---")
+                st.markdown("#### ✏️ Edit Existing Services")
+                
+                for service_name, service_data in services.items():
+                    with st.expander(f"{'✅' if service_data.get('active', True) else '❌'} {service_name} - ${service_data['price']:.2f}"):
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            new_price = st.number_input(f"Price", value=float(service_data['price']), 
+                                                       min_value=0.0, step=5.0, key=f"price_{service_name}")
+                            new_duration = st.number_input(f"Duration (min)", value=int(service_data['duration']), 
+                                                          min_value=5, step=5, key=f"dur_{service_name}")
+                            is_active = st.checkbox("Active", value=service_data.get('active', True), key=f"active_{service_name}")
+                        with col2:
+                            new_desc = st.text_area(f"Description", value=service_data['description'], key=f"desc_{service_name}")
+                            new_color = st.color_picker("Color", value=service_data.get('color', '#FF69B4'), key=f"color_{service_name}")
+                        
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            if st.button(f"💾 Save Changes", key=f"save_{service_name}"):
+                                services[service_name] = {
+                                    "price": new_price,
+                                    "duration": new_duration,
+                                    "description": new_desc,
+                                    "color": new_color,
+                                    "active": is_active
+                                }
+                                settings['services'] = services
+                                save_settings(settings)
+                                st.session_state.settings = settings
+                                st.success(f"✅ Updated '{service_name}'!")
+                                st.rerun()
+                        with col2:
+                            if st.button(f"🗑️ Delete Service", key=f"delete_{service_name}"):
+                                del services[service_name]
+                                settings['services'] = services
+                                save_settings(settings)
+                                st.session_state.settings = settings
+                                st.success(f"Deleted '{service_name}'!")
+                                st.rerun()
+            
+            # ============ ADMIN TAB 3: BUSINESS HOURS ============
+            with admin_tab3:
+                st.markdown("### 🕐 Business Hours")
+                
+                business_hours = settings.get('business_hours', {})
+                
+                days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                
+                for day in days:
+                    day_config = business_hours.get(day, {"available": False, "start_time": "09:00", "end_time": "18:00"})
+                    
+                    col1, col2, col3, col4 = st.columns([2, 1, 1, 1])
+                    
+                    with col1:
+                        st.markdown(f"**{day}**")
+                    
+                    with col2:
+                        is_open = st.checkbox("Open", value=day_config.get('available', False), key=f"open_{day}")
+                    
+                    with col3:
+                        start_time_str = day_config.get('start_time', '09:00')
+                        start_parts = start_time_str.split(':')
+                        start_t = time(int(start_parts[0]), int(start_parts[1]))
+                        new_start = st.time_input("Start", value=start_t, key=f"start_{day}")
+                    
+                    with col4:
+                        end_time_str = day_config.get('end_time', '18:00')
+                        end_parts = end_time_str.split(':')
+                        end_t = time(int(end_parts[0]), int(end_parts[1]))
+                        new_end = st.time_input("End", value=end_t, key=f"end_{day}")
+                    
+                    # Update in memory
+                    business_hours[day] = {
+                        "available": is_open,
+                        "start_time": new_start.strftime("%H:%M"),
+                        "end_time": new_end.strftime("%H:%M")
+                    }
+                
+                if st.button("💾 Save Business Hours", key="save_hours"):
+                    settings['business_hours'] = business_hours
+                    save_settings(settings)
+                    st.session_state.settings = settings
+                    st.success("✅ Business hours updated!")
+                    st.rerun()
+            
+            # ============ ADMIN TAB 4: BLOCKED DATES ============
+            with admin_tab4:
+                st.markdown("### 📆 Blocked Dates (Holidays/Vacations)")
+                
+                blocked_dates = settings.get('blocked_dates', [])
+                
+                # Add new blocked date
+                col1, col2 = st.columns([2, 1])
                 with col1:
-                    st.metric("Confirmed Appointments", total_appointments)
+                    new_blocked_date = st.date_input("Add a blocked date:", key="new_blocked_date")
                 with col2:
-                    st.metric("Expected Revenue", f"${total_revenue:.2f}")
-                with col3:
-                    st.metric("Cancelled", cancelled)
+                    st.markdown("")
+                    st.markdown("")
+                    if st.button("➕ Block This Date"):
+                        date_str = new_blocked_date.strftime("%Y-%m-%d")
+                        if date_str not in blocked_dates:
+                            blocked_dates.append(date_str)
+                            blocked_dates.sort()
+                            settings['blocked_dates'] = blocked_dates
+                            save_settings(settings)
+                            st.session_state.settings = settings
+                            st.success(f"✅ Blocked {date_str}")
+                            st.rerun()
+                        else:
+                            st.warning("Date already blocked!")
+                
+                st.markdown("---")
+                st.markdown("#### Currently Blocked Dates:")
+                
+                if blocked_dates:
+                    for date_str in blocked_dates:
+                        col1, col2 = st.columns([3, 1])
+                        with col1:
+                            try:
+                                date_obj = datetime.strptime(date_str, "%Y-%m-%d")
+                                st.markdown(f"📅 **{date_obj.strftime('%B %d, %Y')}** ({date_obj.strftime('%A')})")
+                            except:
+                                st.markdown(f"📅 **{date_str}**")
+                        with col2:
+                            if st.button("🗑️ Remove", key=f"remove_blocked_{date_str}"):
+                                blocked_dates.remove(date_str)
+                                settings['blocked_dates'] = blocked_dates
+                                save_settings(settings)
+                                st.session_state.settings = settings
+                                st.rerun()
+                else:
+                    st.info("No blocked dates configured.")
+            
+            # ============ ADMIN TAB 5: GENERAL SETTINGS ============
+            with admin_tab5:
+                st.markdown("### ⚙️ General Settings")
+                
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    st.markdown("#### Scheduling")
+                    new_slot_duration = st.number_input("Slot Duration (minutes)", 
+                                                       value=settings.get('slot_duration', 30),
+                                                       min_value=5, step=5)
+                    new_buffer_time = st.number_input("Buffer Time Between Appointments (minutes)", 
+                                                     value=settings.get('buffer_time', 10),
+                                                     min_value=0, step=5)
+                
+                with col2:
+                    st.markdown("#### Cancellation Policy")
+                    new_cancel_fee = st.number_input("Cancellation Fee (%)", 
+                                                    value=settings.get('cancellation_fee_percent', 50),
+                                                    min_value=0, max_value=100, step=5)
+                
+                st.markdown("---")
+                st.markdown("#### Security")
+                
+                new_password = st.text_input("New Admin Password", type="password", key="new_admin_pass")
+                confirm_password = st.text_input("Confirm New Password", type="password", key="confirm_admin_pass")
+                
+                if st.button("💾 Save General Settings"):
+                    settings['slot_duration'] = new_slot_duration
+                    settings['buffer_time'] = new_buffer_time
+                    settings['cancellation_fee_percent'] = new_cancel_fee
+                    
+                    if new_password:
+                        if new_password == confirm_password:
+                            settings['admin_password'] = new_password
+                            st.success("✅ Password updated!")
+                        else:
+                            st.error("Passwords don't match!")
+                            st.stop()
+                    
+                    save_settings(settings)
+                    st.session_state.settings = settings
+                    st.success("✅ General settings saved!")
+                    st.rerun()
+            
+            # ============ ADMIN TAB 6: EMAIL SETTINGS ============
+            with admin_tab6:
+                st.markdown("### 📧 Email Settings")
+                
+                email_settings = settings.get('email_settings', {})
+                
+                new_business_name = st.text_input("Business Name", value=email_settings.get('business_name', 'ACE Nailz'))
+                new_smtp_server = st.text_input("SMTP Server", value=email_settings.get('smtp_server', 'smtp.gmail.com'))
+                new_smtp_port = st.number_input("SMTP Port", value=email_settings.get('smtp_port', 587), min_value=1)
+                new_sender_email = st.text_input("Sender Email", value=email_settings.get('sender_email', ''))
+                new_sender_password = st.text_input("Email Password/App Password", type="password", 
+                                                   value=email_settings.get('sender_password', ''))
+                
+                st.info("💡 For Gmail, use an App Password instead of your regular password. Go to Google Account → Security → 2-Step Verification → App Passwords")
+                
+                if st.button("💾 Save Email Settings"):
+                    settings['email_settings'] = {
+                        'business_name': new_business_name,
+                        'smtp_server': new_smtp_server,
+                        'smtp_port': new_smtp_port,
+                        'sender_email': new_sender_email,
+                        'sender_password': new_sender_password
+                    }
+                    save_settings(settings)
+                    st.session_state.settings = settings
+                    st.success("✅ Email settings saved!")
+                
+                st.markdown("---")
+                
+                # Test email
+                st.markdown("#### 📧 Test Email")
+                test_email = st.text_input("Send test email to:", placeholder="test@example.com")
+                if st.button("📤 Send Test Email"):
+                    if test_email:
+                        success = send_email(test_email, "Test Email - ACE Nailz", 
+                                           "<h2>Test Email</h2><p>Your email settings are working correctly!</p>")
+                        if success:
+                            st.success(f"✅ Test email sent to {test_email}")
+                    else:
+                        st.error("Please enter an email address.")
         
         elif admin_password:
             st.error("❌ Incorrect password")
@@ -886,13 +1249,23 @@ def main():
     # Footer with Business Hours (always visible)
     st.markdown("---")
     
-    # Build business hours HTML
+    # Build business hours HTML from settings
+    settings = get_settings()
+    business_hours = settings.get('business_hours', {})
+    
     hours_html = ""
-    for day, config in BUSINESS_HOURS.items():
-        if config['available']:
-            start_str = config['start_time'].strftime('%I:%M %p').lstrip('0')
-            end_str = config['end_time'].strftime('%I:%M %p').lstrip('0')
-            hours_html += f"<span style='margin: 0 8px;'><strong>{day[:3]}</strong> {start_str}-{end_str}</span>"
+    for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]:
+        config = business_hours.get(day, {"available": False})
+        if config.get('available', False):
+            start_str = config.get('start_time', '09:00')
+            end_str = config.get('end_time', '18:00')
+            # Convert to 12-hour format
+            try:
+                start_t = datetime.strptime(start_str, "%H:%M").strftime('%I:%M %p').lstrip('0')
+                end_t = datetime.strptime(end_str, "%H:%M").strftime('%I:%M %p').lstrip('0')
+                hours_html += f"<span style='margin: 0 8px;'><strong>{day[:3]}</strong> {start_t}-{end_t}</span>"
+            except:
+                hours_html += f"<span style='margin: 0 8px;'><strong>{day[:3]}</strong> {start_str}-{end_str}</span>"
         else:
             hours_html += f"<span style='margin: 0 8px; color: #999;'><strong>{day[:3]}</strong> Closed</span>"
     
